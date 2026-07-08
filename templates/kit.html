@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestionar Kit</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .parts-container {
+            max-height: 600px; /* Contenedor con scroll */
+            overflow-y: auto;
+            padding-right: 10px;
+            margin: 20px 0;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .part-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .part-item .name { font-size: 0.9rem; flex: 1; }
+        .part-item .controls { display: flex; align-items: center; gap: 10px; }
+        .part-item input[type="number"] {
+            width: 50px;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+            color: white;
+            text-align: center;
+            border-radius: 5px;
+            padding: 5px;
+        }
+        .status-ok { color: #2ecc71; font-weight: bold; }
+        .status-missing { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="glass" style="max-width: 800px; width: 100%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2>{{ kit['name'] }}</h2><a href="/dashboard" style="color: var(--neon-color);">← Volver</a>
+        </div>
+        <p class="font-small">Última vez inventariado: <strong>{{ kit['last_inventory_date'] }}</strong></p>
+
+        <!-- FORMULARIO PARA TODOS LOS KITS (CON LISTA DE PIEZAS) -->
+        <form id="partForm">
+            <div class="form-group">
+                <label>Responsable Asignado</label>
+                <select name="assigned_name" id="assignedSelect">
+                    <option value="">Selecciona una persona</option>
+                    {% for user in users %}
+                        <option value="{{ user['display_name'] }}" {{ 'selected' if user['id'] == kit['assigned_to_id'] else '' }}>{{ user['display_name'] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group flex-row" style="display: flex; gap: 10px;">
+                <input type="text" id="newUserName" placeholder="Nuevo responsable..." style="flex: 1;">
+                <button type="button" onclick="addNewUser()" style="background: rgba(255,255,255,0.1); border: 1px solid white; color: white; padding: 10px 15px; border-radius: 8px; cursor: pointer;">Guardar</button>
+            </div>
+
+            <div class="parts-container">
+                {% for part in parts %}
+                <div class="part-item" id="part-{{ part['part_id'] }}">
+                    <span class="name">{{ part['part_name'] }}</span>
+                    <div class="controls">
+                        <span>Exp: {{ part['expected_qty'] }}</span>
+                        <input type="number" 
+                               id="inp-{{ part['part_id'] }}" 
+                               value="{{ part['actual_qty'] }}" 
+                               min="0" max="999" 
+                               onchange="validatePart({{ part['part_id'] }}, {{ part['expected_qty'] }})">
+                        <span id="status-{{ part['part_id'] }}">
+                            {% if part['actual_qty'] == part['expected_qty'] %}
+                                <span class="status-ok">✔ OK</span>
+                            {% else %}
+                                <span class="status-missing">Faltan</span>
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="form-group">
+                <label>Observaciones del inventario</label>
+                <textarea id="obsField" placeholder="Escribe observaciones generales...">{{ kit['observations'] }}</textarea>
+            </div>
+
+            <button type="button" class="neon-btn" onclick="saveKitInventory({{ kit['id'] }})">Guardar Cambios y Verificar Kit</button>
+        </form>
+    </div>
+
+    <script>
+        async function addNewUser() {
+            const nameInput = document.getElementById('newUserName');
+            const name = nameInput.value.trim();
+            if (!name) return alert("Por favor escribe un nombre.");
+            const response = await fetch('/api/add_user', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name })
+            });
+            if (response.ok) location.reload();
+            else { const error = await response.json(); alert("Error: " + error.error); }
+        }
+
+        function validatePart(partId, expected) {
+            const input = document.getElementById(`inp-${partId}`);
+            const statusSpan = document.getElementById(`status-${partId}`);
+            const val = parseInt(input.value);
+            
+            if (val === expected) {
+                statusSpan.innerHTML = `<span class="status-ok">✔ OK</span>`;
+            } else if (val < expected) {
+                statusSpan.innerHTML = `<span class="status-missing">Faltan ${expected - val}</span>`;
+            } else {
+                statusSpan.innerHTML = `<span class="status-missing">Sobran ${val - expected}</span>`;
+            }
+        }
+
+        async function saveKitInventory(kitId) {
+            // Construir objeto con todos los datos de las piezas
+            const partsData = {};
+            {% for part in parts %}
+                partsData[{{ part['part_id'] }}] = parseInt(document.getElementById(`inp-{{ part['part_id'] }}`).value) || 0;
+            {% endfor %}
+
+            const observations = document.getElementById('obsField').value;
+            const assignedName = document.getElementById('assignedSelect').value;
+
+            const response = await fetch(`/api/update_parts/${kitId}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ parts: partsData })
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                alert(`¡Kit guardado exitosamente! Estado detectado por el sistema: ${result.new_status}`);
+                location.reload(); 
+            } else {
+                alert("Error al guardar el inventario.");
+            }
+        }
+    </script>
+</body>
+</html>
