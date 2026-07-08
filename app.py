@@ -331,38 +331,38 @@ def generate_qr(kit_id):
     return send_file(buf, mimetype='image/png', as_attachment=True, download_name=f'Kit_{kit_id}_QR.png')
 
 # --- SUBIR Y LEER QR DESDE PC ---
-@app.route('/process_qr_image', methods=['POST'])
-def process_qr_image():
-    if 'user_id' not in session: return redirect(url_for('login'))
-    if 'file' not in request.files:
-        return "No se encontró ningún archivo.", 400
-    file = request.files['file']
-    if file.filename == '':
-        return "Archivo vacío.", 400
+#@app.route('/process_qr_image', methods=['POST'])
+#def process_qr_image():
+  #  if 'user_id' not in session: return redirect(url_for('login'))
+  #  if 'file' not in request.files:
+  #      return "No se encontró ningún archivo.", 400
+  #  file = request.files['file']
+  #  if file.filename == '':
+  #      return "Archivo vacío.", 400
     
-    try:
-        img = Image.open(file.stream)
-        decoded_objects = decode(img)
-        if not decoded_objects:
-            return "No se pudo leer el código QR en la imagen.", 400
+   # try:
+        #img = Image.open(file.stream)
+       # decoded_objects = decode(img)
+       # if not decoded_objects:
+        #    return "No se pudo leer el código QR en la imagen.", 400
         
-        data = decoded_objects[0].data.decode('utf-8')
+       # data = decoded_objects[0].data.decode('utf-8')
         # Buscamos tanto /kit/ como /scan/ para encontrar el ID
-        match = re.search(r'/(?:kit|scan)/(\d+)', data)
-        if match:
-            kit_id = int(match.group(1))
+       # match = re.search(r'/(?:kit|scan)/(\d+)', data)
+        #if match:
+           # kit_id = int(match.group(1))
             # Verificar permisos del usuario
-            if session['role'] != 'admin' and session['assigned_kit_id'] != kit_id:
-                return "No tienes permiso para acceder a este kit.", 403
+           # if session['role'] != 'admin' and session['assigned_kit_id'] != kit_id:
+                #return "No tienes permiso para acceder a este kit.", 403
             # Verificar si es admin o tiene su kit asignado
-            if session['role'] == 'admin':
-                return redirect(url_for('manage_kit', kit_id=kit_id))
-            else:
-                return redirect(url_for('scan_kit_direct', kit_id=kit_id))
-        else:
-            return "El QR escaneado no pertenece a este sistema.", 400
-    except Exception as e:
-        return f"Error al procesar la imagen: {str(e)}", 400
+            #if session['role'] == 'admin':
+                #return redirect(url_for('manage_kit', kit_id=kit_id))
+           # else:
+                #return redirect(url_for('scan_kit_direct', kit_id=kit_id))
+        #else:
+            #return "El QR escaneado no pertenece a este sistema.", 400
+    #except Exception as e:
+        #return f"Error al procesar la imagen: {str(e)}", 400
 
 # --- ADMIN: Crear un usuario ---
 @app.route('/api/admin/add_kit_user', methods=['POST'])
