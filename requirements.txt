@@ -1,0 +1,6 @@
+Flask
+qrcode[pil]
+pyzbar
+pillow
+psycopg2-binary
+gunicorn
