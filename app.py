@@ -5,7 +5,7 @@ import re
 import qrcode
 import io
 from PIL import Image
-from pyzbar.pyzbar import decode
+
 
 app = Flask(__name__)
 app.secret_key = 'clave_secreta_inventario_123'
